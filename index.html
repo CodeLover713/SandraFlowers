@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>flowers.py</title>
+  <title>vase.py</title>
   <style>
     html, body {
       margin: 0;
@@ -52,8 +52,8 @@
   </div>
 
   <script>
-    const WORDS = ["rose", "daisy", "peony", "tulip", "leaf", "stem", "paper", "bow"];
-    const ROSE = 0, DAISY = 1, PEONY = 2, TULIP = 3, LEAF = 4, STEM = 5, PAPER = 6, BOW = 7;
+    const WORDS = ["rose", "daisy", "peony", "tulip", "leaf", "stem", "vase", "bow"];
+    const ROSE = 0, DAISY = 1, PEONY = 2, TULIP = 3, LEAF = 4, STEM = 5, VASE = 6, BOW = 7;
 
     const cols = 148, rows = 118;
     const N = 24;
@@ -73,48 +73,47 @@
       [248, 198, 124], // peach
     ];
 
-    // Arranged back-to-front so overlapping flowers read as a bouquet
     const flowers = [
       // Back row
-      { x: 54, y: 24, r: 9.2, kind: TULIP,  col: palette[0], rot: -0.28, z: 1 },
-      { x: 69, y: 21, r: 9.6, kind: PEONY,  col: palette[1], rot: -0.08, z: 1 },
-      { x: 84, y: 25, r: 9.0, kind: DAISY,  col: palette[3], rot:  0.18, z: 1 },
-      { x: 43, y: 33, r: 9.0, kind: ROSE,   col: palette[2], rot: -0.45, z: 1 },
+      { x: 54, y: 22, r: 9.0,  kind: TULIP, col: palette[0], rot: -0.25, z: 1 },
+      { x: 69, y: 19, r: 9.4,  kind: PEONY, col: palette[1], rot: -0.06, z: 1 },
+      { x: 84, y: 23, r: 8.8,  kind: DAISY, col: palette[3], rot:  0.16, z: 1 },
+      { x: 43, y: 31, r: 8.8,  kind: ROSE,  col: palette[2], rot: -0.40, z: 1 },
       // Mid-back row
-      { x: 57, y: 35, r: 10.4, kind: PEONY, col: palette[4], rot: -0.20, z: 2 },
-      { x: 72, y: 33, r: 10.0, kind: TULIP, col: palette[5], rot:  0.02, z: 2 },
-      { x: 87, y: 37, r: 9.8,  kind: ROSE,  col: palette[1], rot:  0.24, z: 2 },
-      { x: 99, y: 42, r: 9.2,  kind: DAISY, col: palette[6], rot:  0.42, z: 2 },
+      { x: 57, y: 33, r: 10.2, kind: PEONY, col: palette[4], rot: -0.18, z: 2 },
+      { x: 72, y: 31, r: 9.8,  kind: TULIP, col: palette[5], rot:  0.02, z: 2 },
+      { x: 87, y: 35, r: 9.6,  kind: ROSE,  col: palette[1], rot:  0.22, z: 2 },
+      { x: 99, y: 40, r: 9.0,  kind: DAISY, col: palette[6], rot:  0.38, z: 2 },
       // Mid-front row
-      { x: 39, y: 46, r: 9.8,  kind: DAISY, col: palette[7], rot: -0.42, z: 3 },
-      { x: 52, y: 48, r: 11.0, kind: ROSE,  col: palette[0], rot: -0.25, z: 3 },
-      { x: 66, y: 46, r: 11.2, kind: PEONY, col: palette[2], rot: -0.04, z: 3 },
-      { x: 80, y: 49, r: 10.8, kind: TULIP, col: palette[1], rot:  0.18, z: 3 },
-      { x: 94, y: 51, r: 10.2, kind: ROSE,  col: palette[4], rot:  0.35, z: 3 },
+      { x: 39, y: 44, r: 9.5,  kind: DAISY, col: palette[7], rot: -0.38, z: 3 },
+      { x: 52, y: 46, r: 10.6, kind: ROSE,  col: palette[0], rot: -0.22, z: 3 },
+      { x: 66, y: 44, r: 10.8, kind: PEONY, col: palette[2], rot: -0.03, z: 3 },
+      { x: 80, y: 47, r: 10.4, kind: TULIP, col: palette[1], rot:  0.16, z: 3 },
+      { x: 94, y: 49, r: 9.8,  kind: ROSE,  col: palette[4], rot:  0.32, z: 3 },
       // Front cluster
-      { x: 46, y: 58, r: 9.6,  kind: TULIP, col: palette[3], rot: -0.32, z: 4 },
-      { x: 60, y: 58, r: 10.6, kind: PEONY, col: palette[5], rot: -0.10, z: 4 },
-      { x: 74, y: 60, r: 10.4, kind: ROSE,  col: palette[6], rot:  0.12, z: 4 },
-      { x: 87, y: 61, r: 9.5,  kind: DAISY, col: palette[7], rot:  0.30, z: 4 },
+      { x: 46, y: 55, r: 9.2,  kind: TULIP, col: palette[3], rot: -0.28, z: 4 },
+      { x: 60, y: 55, r: 10.2, kind: PEONY, col: palette[5], rot: -0.08, z: 4 },
+      { x: 74, y: 57, r: 10.0, kind: ROSE,  col: palette[6], rot:  0.10, z: 4 },
+      { x: 87, y: 58, r: 9.2,  kind: DAISY, col: palette[7], rot:  0.26, z: 4 },
       // Lower accent buds
-      { x: 53, y: 67, r: 7.8,  kind: TULIP, col: palette[1], rot: -0.20, z: 5 },
-      { x: 67, y: 68, r: 8.2,  kind: ROSE,  col: palette[0], rot:  0.00, z: 5 },
-      { x: 80, y: 68, r: 7.6,  kind: DAISY, col: palette[3], rot:  0.18, z: 5 },
-      // Extra side blossoms to reach 24
-      { x: 35, y: 56, r: 7.4,  kind: DAISY, col: palette[2], rot: -0.50, z: 2 },
-      { x: 102, y: 56, r: 7.6, kind: TULIP, col: palette[5], rot:  0.48, z: 2 },
-      { x: 63, y: 15, r: 7.2,  kind: ROSE,  col: palette[7], rot: -0.12, z: 0 },
-      { x: 77, y: 15, r: 7.0,  kind: DAISY, col: palette[4], rot:  0.12, z: 0 },
+      { x: 54, y: 63, r: 7.4,  kind: TULIP, col: palette[1], rot: -0.16, z: 5 },
+      { x: 68, y: 64, r: 7.8,  kind: ROSE,  col: palette[0], rot:  0.00, z: 5 },
+      { x: 81, y: 64, r: 7.4,  kind: DAISY, col: palette[3], rot:  0.15, z: 5 },
+      // Side blossoms to reach 24
+      { x: 35, y: 53, r: 7.2,  kind: DAISY, col: palette[2], rot: -0.45, z: 2 },
+      { x: 102, y: 53, r: 7.4, kind: TULIP, col: palette[5], rot:  0.42, z: 2 },
+      { x: 63, y: 14, r: 7.0,  kind: ROSE,  col: palette[7], rot: -0.10, z: 0 },
+      { x: 77, y: 14, r: 6.8,  kind: DAISY, col: palette[4], rot:  0.10, z: 0 },
     ];
 
     const leaves = [
-      { cx: 36, cy: 66, rx: 11, ry: 4.2, rot: -0.55 },
-      { cx: 98, cy: 68, rx: 11, ry: 4.2, rot:  0.55 },
-      { cx: 44, cy: 74, rx: 9.5, ry: 3.6, rot: -0.35 },
-      { cx: 90, cy: 75, rx: 9.5, ry: 3.6, rot:  0.35 },
+      { cx: 36, cy: 61, rx: 10.5, ry: 3.8, rot: -0.50 },
+      { cx: 100, cy: 62, rx: 10.5, ry: 3.8, rot:  0.50 },
+      { cx: 45, cy: 67, rx: 8.8,  ry: 3.2, rot: -0.30 },
+      { cx: 91, cy: 68, rx: 8.8,  ry: 3.2, rot:  0.30 },
     ];
 
-    const rainDrops = Array.from({ length: 42 }, (_, i) => ({
+    const rainDrops = Array.from({ length: 42 }, () => ({
       x: 16 + rand() * (cols - 32),
       y: rand() * rows,
       speed: 0.55 + rand() * 0.55,
@@ -143,6 +142,23 @@
       ];
     }
 
+    function vaseHalfWidth(r) {
+      // Classic rounded ceramic vase profile (r from 68 to 111)
+      const k = (r - 68) / 43;
+      if (k < 0.16) {
+        // Flared rim
+        return 13.5 + (1 - k / 0.16) * 4.5;
+      }
+      if (k < 0.34) {
+        // Narrow neck
+        const u = (k - 0.16) / 0.18;
+        return 13.5 - Math.sin(u * Math.PI) * 2.2;
+      }
+      // Rounded belly tapering to a flat base
+      const u = (k - 0.34) / 0.66;
+      return 13.5 + Math.sin(u * Math.PI * 0.85) * 14.5 - u * u * 3.0;
+    }
+
     function render(now) {
       const t = now / 1000;
       const sunWave = 0.5 + 0.5 * Math.sin(t * 0.45);
@@ -160,39 +176,17 @@
         rgb[ri][ci] = col;
       }
 
-      // 1. Slanted wrapping paper cone (brighter grey-lavender with fold shading)
-      const angle = -0.44;
-      const cosA = Math.cos(angle), sinA = Math.sin(angle);
-      for (let r = 52; r < rows - 3; r++) {
-        for (let c = 32; c < cols - 14; c++) {
-          const dx = c - 76;
-          const dy = r - 72;
-          const u = dx * cosA + dy * sinA;
-          const v = -dx * sinA + dy * cosA;
-          if (v > -8 && v < 46) {
-            const halfW = 6.5 + Math.max(0, v + 8) * 0.72;
-            if (Math.abs(u) <= halfW) {
-              const edge = Math.abs(u) / halfW;
-              const crease = 0.82 + 0.28 * Math.cos(u * 0.34);
-              const light = (1.18 - edge * 0.38) * crease;
-              const col = edge > 0.86 ? [210, 206, 224] : [152, 148, 168];
-              put(r, c, PAPER, shade(col, light), -20 + light);
-            }
-          }
-        }
-      }
-
-      // 2. Stems
+      // 1. Stems rising into the vase opening
       for (const f of flowers) {
-        for (let s = 0; s <= 36; s++) {
-          const k = s / 36;
-          const sx = (74 + (f.x - 74) * k) + Math.sin(k * 5 + f.x) * 1.1;
-          const sy = 104 * (1 - k) + f.y * k;
+        for (let s = 0; s <= 34; s++) {
+          const k = s / 34;
+          const sx = 74 + (f.x - 74) * k + Math.sin(k * 5 + f.x) * 0.9;
+          const sy = 80 * (1 - k) + f.y * k;
           put(sy, sx, STEM, shade([74, 134, 78], 0.85 + 0.25 * k), -8);
         }
       }
 
-      // 3. Broad leaves
+      // 2. Broad leaves
       for (const lv of leaves) {
         const ca = Math.cos(lv.rot), sa = Math.sin(lv.rot);
         for (let r = Math.floor(lv.cy - lv.rx - 2); r <= Math.ceil(lv.cy + lv.rx + 2); r++) {
@@ -208,7 +202,35 @@
         }
       }
 
-      // 4. Distinct flower shapes (tulip cup, ruffled peony, spiral rose, daisy)
+      // 3. Shaded ceramic vase body + rim
+      const vaseCx = 74;
+      for (let r = 68; r <= 111; r++) {
+        const halfW = vaseHalfWidth(r);
+        const isRim = r <= 72;
+        for (let c = Math.floor(vaseCx - halfW - 1); c <= Math.ceil(vaseCx + halfW + 1); c++) {
+          const nx = (c - vaseCx) / halfW;
+          if (Math.abs(nx) > 1) continue;
+          const cylinderLight = Math.sqrt(Math.max(0, 1 - nx * nx));
+          const highlight = Math.exp(-Math.pow((nx + 0.34) * 4.5, 2)) * 0.38;
+          const rimBoost = isRim ? 1.24 : 1.0;
+          const base = isRim ? [216, 214, 228] : [168, 174, 198];
+          const light = (0.35 + 0.82 * cylinderLight + highlight) * rimBoost;
+          put(r, c, VASE, shade(base, light), 12 + cylinderLight);
+        }
+      }
+
+      // 4. Soft ribbon tied around the vase neck
+      for (let r = 74; r <= 80; r++) {
+        const halfW = vaseHalfWidth(r) + 0.6;
+        for (let c = Math.floor(vaseCx - halfW); c <= Math.ceil(vaseCx + halfW); c++) {
+          const nx = (c - vaseCx) / halfW;
+          if (Math.abs(nx) > 1) continue;
+          const light = 0.75 + 0.35 * Math.sqrt(1 - nx * nx);
+          put(r, c, BOW, shade([234, 154, 184], light), 18);
+        }
+      }
+
+      // 5. Distinct flower shapes (tulip cup, ruffled peony, spiral rose, daisy)
       for (const f of flowers) {
         const sway = Math.sin(t * 1.4 + f.x * 0.15) * 0.55;
         const cx = f.x + sway;
@@ -233,13 +255,13 @@
                 put(r, c, TULIP, shade(f.col, light), f.z + (1 - d));
               }
             } else if (f.kind === DAISY) {
-              const petals = 10;
-              const wave = 0.72 + 0.34 * Math.cos(ang * petals + f.rot);
+              const petalsCount = 10;
+              const wave = 0.72 + 0.34 * Math.cos(ang * petalsCount + f.rot);
               if (dist <= R * wave) {
                 if (dist < R * 0.30) {
                   put(r, c, DAISY, [250, 212, 86], f.z + 1.2);
                 } else {
-                  const rim = 0.95 + 0.26 * Math.cos(ang * petals + f.rot);
+                  const rim = 0.95 + 0.26 * Math.cos(ang * petalsCount + f.rot);
                   put(r, c, DAISY, shade(f.col, rim), f.z + 0.6);
                 }
               }
@@ -251,7 +273,6 @@
                 put(r, c, PEONY, shade(f.col, light), f.z + 0.8);
               }
             } else {
-              // Spiral rose
               const swirl = Math.sin(ang * 5 + dist * 0.75) * 0.22;
               if (dist <= R * (0.86 + 0.16 * Math.cos(ang * 5))) {
                 const core = dist < R * 0.25 ? 0.68 : 1.04 + swirl;
@@ -262,26 +283,11 @@
         }
       }
 
-      // 5. Pink ribbon & bow
-      for (let r = 80; r < 103; r++) {
-        for (let c = 54; c < 96; c++) {
-          const loopL = Math.hypot((c - 65) / 8.5, (r - 86) / 5.2) < 1;
-          const loopR = Math.hypot((c - 83) / 8.5, (r - 86) / 5.2) < 1;
-          const knot  = Math.hypot((c - 74) / 4.2, (r - 87) / 4.0) < 1;
-          const tailL = Math.abs((c - 67) + (r - 91) * 0.65) < 2.6 && r >= 87 && r <= 102;
-          const tailR = Math.abs((c - 81) - (r - 91) * 0.65) < 2.6 && r >= 87 && r <= 102;
-          if (loopL || loopR || knot || tailL || tailR) {
-            const hi = knot ? 1.18 : 0.96;
-            put(r, c, BOW, shade([238, 158, 186], hi), 30);
-          }
-        }
-      }
-
       // Draw frame
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Subtle rainbow arc behind bouquet
+      // Subtle rainbow arc behind vase
       const bands = [
         [240, 100, 120], [248, 175, 100], [244, 232, 115],
         [120, 220, 155], [115, 185, 245], [185, 135, 235],
@@ -316,13 +322,13 @@
         }
       }
 
-      // Soft rain streaks around the edges
+      // Soft rain streaks around edges
       ctx.font = `${Math.floor(cellH * 0.85)}px monospace`;
       for (const d of rainDrops) {
         d.y += d.speed;
         d.x += SLANT * d.speed * 0.35;
         if (d.y > rows) { d.y = -3; d.x = 14 + rand() * (cols - 28); }
-        if (d.x > 34 && d.x < 112 && d.y > 16 && d.y < 102) continue;
+        if (d.x > 34 && d.x < 112 && d.y > 14 && d.y < 112) continue;
         for (let k = 0; k < d.len; k++) {
           const alpha = 0.35 * (1 - k / d.len);
           ctx.fillStyle = `rgba(140,180,220,${alpha.toFixed(2)})`;
