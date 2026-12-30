@@ -43,12 +43,11 @@
     </div>
   </div>
 
-  <script>
+ <script>
     const WORDS = ["tulip", "leaf", "stem", "paper", "bow", "wax"];
     const TULIP = 0, LEAF = 1, STEM = 2, PAPER = 3, BOW = 4, WAX = 5;
     const N = 15, SLANT = -0.27;
 
-    // Deterministic PRNG so the bouquet looks the same on every open
     let seed = 9;
     const rand = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
 
@@ -56,75 +55,77 @@
     const mat = Array.from({ length: rows }, () => Array(cols).fill(-1));
     const rgb = Array.from({ length: rows }, () => Array.from({ length: cols }, () => [0, 0, 0]));
 
-    // Wrapping paper cone
+    // 1. Wrapping paper cone (wider and taller so it frames the bouquet)
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const nx = (c / cols - 0.52) * 2.2;
         const ny = (r / rows - 0.56) * 2.2;
-        const coneX = nx - ny * (-SLANT) * 1.25;
-        const half = Math.max(0.08, Math.min(0.95, 0.12 + (0.65 - ny) * 0.52));
-        if (ny > -0.15 && ny < 0.95 && Math.abs(coneX) < half) {
-          const shade = 0.55 + 0.35 * (1 - Math.abs(coneX) / half);
+        const coneX = nx - ny * (-SLANT) * 1.15;
+        const half = Math.max(0.09, Math.min(1.05, 0.14 + (0.55 - ny) * 0.58));
+        if (ny > -0.15 && ny < 0.98 && Math.abs(coneX) < half) {
+          const shade = 0.5 + 0.35 * (1 - Math.abs(coneX) / half);
           mat[r][c] = PAPER;
           rgb[r][c] = [155 * shade, 152 * shade, 162 * shade];
         }
       }
     }
 
-    // Ribbon / bow
+    // 2. Ribbon / bow
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const nx = (c / cols - 0.52) * 2.2;
         const ny = (r / rows - 0.56) * 2.2;
-        if (Math.abs(ny - 0.36) < 0.075 && Math.abs(nx - 0.08) < 0.36) {
+        if (Math.abs(ny - 0.38) < 0.08 && Math.abs(nx - 0.06) < 0.42) {
           mat[r][c] = BOW;
           rgb[r][c] = [215, 155, 175];
         }
       }
     }
 
-    // 15 tulip heads
+    // 3. 15 spread-out tulip heads (in grid cell coordinates)
     const palette = [
-      [195, 110, 145], [215, 195, 110], [165, 145, 205],
-      [215, 210, 215], [210, 120, 95],  [145, 185, 155],
-      [215, 155, 175], [185, 130, 185], [225, 185, 115],
+      [210, 115, 150], [225, 200, 115], [170, 150, 215],
+      [220, 215, 222], [218, 125, 100], [150, 190, 160],
+      [222, 160, 182], [192, 135, 195], [230, 190, 120],
     ];
-    const heads = [];
-    for (let i = 0; i < N; i++) {
-      const ang = -0.55 + (i / (N - 1)) * 1.1 + (rand() - 0.5) * 0.12;
-      const rad = 0.35 + rand() * 0.65;
-      heads.push({
-        cx: ((Math.sin(ang) * rad * 1.4 + 0.25) * 0.55 / 2.2 + 0.52) * cols,
-        cy: ((-Math.cos(ang) * rad * 1.1 + 0.45) * 0.55 - 0.15) / 2.2 * rows + rows * 0.56,
-        rx: 6.5 + rand() * 4.0,
-        ry: 6.0 + rand() * 3.5,
-        col: palette[i % palette.length],
-      });
-    }
+    const anchors = [
+      [28, 34], [38, 24], [49, 18], [61, 20], [72, 27],
+      [24, 46], [36, 40], [48, 34], [60, 35], [73, 41],
+      [33, 52], [45, 48], [57, 49], [68, 52], [80, 46],
+    ];
+    const heads = anchors.map(([ax, ay], i) => ({
+      cx: ax + (rand() - 0.5) * 4,
+      cy: ay + (rand() - 0.5) * 4,
+      rx: 7.5 + rand() * 3.5,
+      ry: 6.5 + rand() * 3.0,
+      col: palette[i % palette.length],
+    }));
 
-    // Stems
+    // 4. Stems & leaves
     for (const h of heads) {
       for (let t = 0; t <= 1; t += 0.02) {
-        const x = (cols * 0.52) * (1 - t) + h.cx * t + Math.sin(t * 6 + h.cx) * 1.2;
-        const y = (rows * 0.86) * (1 - t) + h.cy * t;
+        const x = (cols * 0.52) * (1 - t) + h.cx * t + Math.sin(t * 6 + h.cx) * 1.6;
+        const y = (rows * 0.84) * (1 - t) + h.cy * t;
         const ci = Math.round(x), ri = Math.round(y);
-        if (ri >= 0 && ri < rows && ci >= 0 && ci < cols) {
+        if (ri >= 0 && ri < rows && ci >= 0 && ci < cols && mat[ri][ci] !== PAPER && mat[ri][ci] !== BOW) {
           mat[ri][ci] = STEM;
-          rgb[ri][ci] = [75, 115, 72];
+          rgb[ri][ci] = [78, 122, 74];
         }
       }
     }
 
-    // Blooms
-    for (const h of heads) {
+    // 5. Blooms (draw back-to-front by y so overlaps look natural)
+    const owner = Array.from({ length: rows }, () => Array(cols).fill(-1));
+    for (const h of [...heads].sort((a, b) => a.cy - b.cy)) {
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const dx = (c - h.cx) / h.rx;
           const dy = (r - h.cy) / h.ry;
           if (dx * dx + dy * dy <= 1) {
-            const light = Math.max(0.25, Math.min(1.25, 0.55 - 0.35 * dx - 0.35 * dy));
+            const light = Math.max(0.3, Math.min(1.25, 0.62 - 0.32 * dx - 0.35 * dy));
             mat[r][c] = TULIP;
             rgb[r][c] = h.col.map(v => Math.min(255, v * light));
+            owner[r][c] = heads.indexOf(h);
           }
         }
       }
@@ -137,18 +138,42 @@
     ctx.font = `${Math.floor(cellH)}px monospace`;
     ctx.textBaseline = "top";
 
-    let letters = 0;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const m = mat[r][c];
-        if (m < 0) continue;
-        const w = WORDS[m];
-        ctx.fillStyle = `rgb(${rgb[r][c].map(Math.round).join(",")})`;
-        ctx.fillText(w[c % w.length], c * cellW, r * cellH);
-        letters++;
+    const drops = Array.from({ length: 18 }, () => ({
+      x: rand() * cols,
+      y: rand() * rows,
+      speed: 0.12 + rand() * 0.22,
+      col: palette[Math.floor(rand() * palette.length)],
+    }));
+
+    function draw() {
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      let letters = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const m = mat[r][c];
+          if (m < 0) continue;
+          const w = WORDS[m];
+          ctx.fillStyle = `rgb(${rgb[r][c].map(Math.round).join(",")})`;
+          ctx.fillText(w[c % w.length], c * cellW, r * cellH);
+          letters++;
+        }
       }
+
+      // Gentle falling petals
+      for (const d of drops) {
+        d.y += d.speed;
+        d.x += 0.05;
+        if (d.y > rows) { d.y = -2; d.x = rand() * cols; }
+        ctx.fillStyle = `rgb(${d.col.join(",")})`;
+        ctx.fillText("tulip"[Math.floor(d.y) % 5], d.x * cellW, d.y * cellH);
+      }
+
+      document.getElementById("stats").textContent = `letters ${letters.toLocaleString()}`;
+      requestAnimationFrame(draw);
     }
-    document.getElementById("stats").textContent = `letters ${letters.toLocaleString()}`;
+    draw();
   </script>
 </body>
 </html>
