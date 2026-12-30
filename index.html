@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>vase.py</title>
   <style>
     html, body {
@@ -13,7 +13,6 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       display: grid;
       place-items: center;
-      touch-action: manipulation;
     }
     .wrap {
       width: min(96vw, 720px);
@@ -59,8 +58,6 @@
     const cols = 148, rows = 118;
     const N = 24;
     const SLANT = -0.27;
-    const FPS = 30;
-    const FRAME_MS = 1000 / FPS;
 
     // Automatic loop timeline (seconds)
     const DONE = 5.0;
@@ -145,32 +142,6 @@
     const cellH = canvas.height / rows;
     ctx.textBaseline = "top";
 
-    // Allocate buffers once outside render() for steadier mobile memory usage
-    const mat = Array.from({ length: rows }, () => new Int8Array(cols));
-    const rgb = Array.from({ length: rows }, () =>
-      Array.from({ length: cols }, () => [0, 0, 0])
-    );
-    const zbuf = Array.from({ length: rows }, () => new Float32Array(cols));
-
-    const phaseEl = document.getElementById("phase");
-    const flowersEl = document.getElementById("flowers");
-    const fallingEl = document.getElementById("falling");
-    const lettersEl = document.getElementById("letters");
-
-    function clearBuffers() {
-      for (let r = 0; r < rows; r++) {
-        mat[r].fill(-1);
-        zbuf[r].fill(-1e9);
-        const rowRgb = rgb[r];
-        for (let c = 0; c < cols; c++) {
-          const cell = rowRgb[c];
-          cell[0] = 0;
-          cell[1] = 0;
-          cell[2] = 0;
-        }
-      }
-    }
-
     function clamp01(v) {
       return Math.max(0, Math.min(1, v));
     }
@@ -206,33 +177,25 @@
       return Math.max(0, 1 - (t - FADE_OUT) / (CYCLE - FADE_OUT));
     }
 
-    function put(r, c, wordId, col, z) {
-      const ri = Math.round(r), ci = Math.round(c);
-      if (ri < 0 || ri >= rows || ci < 0 || ci >= cols) return;
-      if (z < zbuf[ri][ci]) return;
-      zbuf[ri][ci] = z;
-      mat[ri][ci] = wordId;
-      const dst = rgb[ri][ci];
-      dst[0] = col[0];
-      dst[1] = col[1];
-      dst[2] = col[2];
-    }
-
     const startTime = performance.now();
-    let lastFrameTime = 0;
 
     function render(now) {
-      requestAnimationFrame(render);
-
-      // Mobile frame pacing: cap draw rate near 30 fps
-      if (now - lastFrameTime < FRAME_MS) return;
-      lastFrameTime = now - ((now - lastFrameTime) % FRAME_MS);
-
       const t = ((now - startTime) / 1000) % CYCLE;
       const sunAlpha = rainbowAlpha(t);
       const fade = loopFade(t);
 
-      clearBuffers();
+      const mat = Array.from({ length: rows }, () => new Int8Array(cols).fill(-1));
+      const rgb = Array.from({ length: rows }, () => Array.from({ length: cols }, () => [0, 0, 0]));
+      const zbuf = Array.from({ length: rows }, () => new Float32Array(cols).fill(-1e9));
+
+      function put(r, c, wordId, col, z) {
+        const ri = Math.round(r), ci = Math.round(c);
+        if (ri < 0 || ri >= rows || ci < 0 || ci >= cols) return;
+        if (z < zbuf[ri][ci]) return;
+        zbuf[ri][ci] = z;
+        mat[ri][ci] = wordId;
+        rgb[ri][ci] = col;
+      }
 
       // 1. Rain streaks & ground splashes
       let activeRain = 0;
@@ -336,3 +299,122 @@
         if (open >= 0.99) bloomed++;
 
         const sway = Math.sin(t * 1.4 + f.x * 0.15) * 0.55 * open;
+        const cx = f.x + sway;
+        const cy = f.y;
+        const R = f.r * (0.25 + 0.75 * open);
+        const ca = Math.cos(f.rot), sa = Math.sin(f.rot);
+
+        for (let r = Math.floor(cy - R - 3); r <= Math.ceil(cy + R + 3); r++) {
+          for (let c = Math.floor(cx - R - 3); c <= Math.ceil(cx + R + 3); c++) {
+            const dx = c - cx, dy = r - cy;
+            const dist = Math.hypot(dx, dy);
+            const ang = Math.atan2(dy, dx);
+
+            if (f.kind === TULIP) {
+              const u = (dx * ca + dy * sa) / (R * 0.92);
+              const v = (-dx * sa + dy * ca) / (R * 1.05);
+              const crown = v < 0 ? Math.exp(-(u * u) * 10) * 0.28 : 0;
+              const d = u * u + Math.pow(v + crown * 0.45, 2);
+              if (d <= 1.04 + crown * 0.25) {
+                const fold = 0.85 + 0.28 * Math.cos(u * Math.PI * 2.4);
+                const light = (1.12 - u * 0.28 - v * 0.26) * fold + sunBoost;
+                put(r, c, TULIP, shade(f.col, light), f.z + (1 - d));
+              }
+            } else if (f.kind === DAISY) {
+              const petalsCount = 10;
+              const wave = 0.72 + 0.34 * Math.cos(ang * petalsCount + f.rot);
+              if (dist <= R * wave) {
+                if (dist < R * 0.30) {
+                  put(r, c, DAISY, shade([250, 212, 86], 1 + sunBoost), f.z + 1.2);
+                } else {
+                  const rim = 0.95 + 0.26 * Math.cos(ang * petalsCount + f.rot) + sunBoost;
+                  put(r, c, DAISY, shade(f.col, rim), f.z + 0.6);
+                }
+              }
+            } else if (f.kind === PEONY) {
+              const ruffles = 0.78 + 0.26 * Math.cos(ang * 7 + dist * 0.45);
+              if (dist <= R * ruffles) {
+                const ring = Math.sin(dist * 1.15) * 0.18;
+                const light = 1.05 - (dx / R) * 0.22 - (dy / R) * 0.22 + ring + sunBoost;
+                put(r, c, PEONY, shade(f.col, light), f.z + 0.8);
+              }
+            } else {
+              const swirl = Math.sin(ang * 5 + dist * 0.75) * 0.22;
+              if (dist <= R * (0.86 + 0.16 * Math.cos(ang * 5))) {
+                const core = (dist < R * 0.25 ? 0.68 : 1.04 + swirl) + sunBoost;
+                put(r, c, ROSE, shade(f.col, core), f.z + 0.9);
+              }
+            }
+          }
+        }
+      }
+
+      // Draw frame
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Faint rainbow arc fading in during the sun phase
+      if (sunAlpha > 0.01) {
+        const bands = [
+          [240, 100, 120], [248, 175, 100], [244, 232, 115],
+          [120, 220, 155], [115, 185, 245], [185, 135, 235],
+        ];
+        ctx.save();
+        ctx.font = `bold ${Math.floor(cellH * 0.9)}px monospace`;
+        bands.forEach((col, i) => {
+          const radius = 64 + i * 2.4;
+          ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${(sunAlpha * fade * 0.22).toFixed(3)})`;
+          for (let a = Math.PI * 1.08; a <= Math.PI * 1.92; a += 0.03) {
+            const x = cols * 0.52 + Math.cos(a) * radius * 1.15;
+            const y = rows * 0.74 + Math.sin(a) * radius * 0.74;
+            if (x >= 0 && x < cols && y >= 0 && y < rows) {
+              ctx.fillText("·", x * cellW, y * cellH);
+            }
+          }
+        });
+        ctx.restore();
+      }
+
+      // Render word cells
+      ctx.font = `bold ${Math.floor(cellH * 0.94)}px monospace`;
+      let letters = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const m = mat[r][c];
+          if (m < 0) continue;
+          const w = WORDS[m];
+          const [cr, cg, cb] = rgb[r][c];
+          ctx.fillStyle = `rgba(${cr},${cg},${cb},${fade.toFixed(3)})`;
+          ctx.fillText(w[(r + c) % w.length], c * cellW, r * cellH);
+          letters++;
+        }
+      }
+
+      // Drifting petals once flowers start appearing
+      let activePetals = 0;
+      if (t > 2.0) {
+        ctx.font = `bold ${Math.floor(cellH * 0.92)}px monospace`;
+        for (const p of petals) {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.y > rows) { p.y = -2; p.x = 16 + rand() * (cols - 32); }
+          ctx.fillStyle = `rgba(${p.col[0]},${p.col[1]},${p.col[2]},${fade.toFixed(3)})`;
+          ctx.fillText("rose"[Math.floor(p.y) % 4], p.x * cellW, p.y * cellH);
+          letters++;
+          activePetals++;
+        }
+      }
+
+      const phase = t < DONE ? "raining" : (sunAlpha > 0.15 ? "sun" : "in bloom");
+      document.getElementById("phase").textContent = phase;
+      document.getElementById("flowers").textContent = `${bloomed}/${N}`;
+      document.getElementById("falling").textContent = String(activeRain + activePetals);
+      document.getElementById("letters").textContent = `letters ${letters.toLocaleString()}`;
+
+      requestAnimationFrame(render);
+    }
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
