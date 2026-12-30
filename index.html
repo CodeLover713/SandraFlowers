@@ -42,8 +42,8 @@
   <div class="wrap">
     <canvas id="c" width="1080" height="920"></canvas>
     <div class="hud">
-      <span id="phase">raining</span>
-      <span>flowers <span id="flowers">0/24</span></span>
+      <span id="phase">in bloom</span>
+      <span>flowers <span id="flowers">24/24</span></span>
       <span>petals 146</span>
       <span>falling <span id="falling">0</span></span>
       <span class="muted" id="letters">letters 0</span>
@@ -58,10 +58,6 @@
     const cols = 148, rows = 118;
     const N = 24;
     const SLANT = -0.27;
-
-    // Timeline (seconds) inside a clean loop
-    const DONE = 3.4;
-    const SUN = 6.8, NOON = 8.4, DIM = 10.2, GONE = 12.2, CYCLE = 15.5;
 
     let seed = 17;
     const rand = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
@@ -108,24 +104,20 @@
       { x: 102, y: 53, r: 7.4, kind: TULIP, col: palette[5], rot:  0.42, z: 2 },
       { x: 63, y: 14, r: 7.0,  kind: ROSE,  col: palette[7], rot: -0.10, z: 0 },
       { x: 77, y: 14, r: 6.8,  kind: DAISY, col: palette[4], rot:  0.10, z: 0 },
-    ].map((f, i) => ({
-      ...f,
-      delay: 0.95 + (i / N) * 2.25,
-    }));
-
-    const leaves = [
-      { cx: 36, cy: 61, rx: 10.5, ry: 3.8, rot: -0.50, delay: 1.5 },
-      { cx: 100, cy: 62, rx: 10.5, ry: 3.8, rot:  0.50, delay: 1.8 },
-      { cx: 45, cy: 67, rx: 8.8,  ry: 3.2, rot: -0.30, delay: 2.1 },
-      { cx: 91, cy: 68, rx: 8.8,  ry: 3.2, rot:  0.30, delay: 2.4 },
     ];
 
-    const DROPS = 140;
-    const rainDrops = Array.from({ length: DROPS }, () => ({
-      x: 14 + rand() * (cols - 28),
-      start: rand() * 3.8,
-      speed: 58 + rand() * 24,
-      ground: 108 + rand() * 6,
+    const leaves = [
+      { cx: 36, cy: 61, rx: 10.5, ry: 3.8, rot: -0.50 },
+      { cx: 100, cy: 62, rx: 10.5, ry: 3.8, rot:  0.50 },
+      { cx: 45, cy: 67, rx: 8.8,  ry: 3.2, rot: -0.30 },
+      { cx: 91, cy: 68, rx: 8.8,  ry: 3.2, rot:  0.30 },
+    ];
+
+    const rainDrops = Array.from({ length: 42 }, () => ({
+      x: 16 + rand() * (cols - 32),
+      y: rand() * rows,
+      speed: 0.55 + rand() * 0.55,
+      len: 3 + Math.floor(rand() * 3),
     }));
 
     const petals = Array.from({ length: 18 }, (_, i) => ({
@@ -142,10 +134,6 @@
     const cellH = canvas.height / rows;
     ctx.textBaseline = "top";
 
-    function clamp01(v) {
-      return Math.max(0, Math.min(1, v));
-    }
-
     function shade(col, factor) {
       return [
         Math.min(255, Math.max(24, Math.round(col[0] * factor))),
@@ -155,28 +143,25 @@
     }
 
     function vaseHalfWidth(r) {
+      // Classic rounded ceramic vase profile (r from 68 to 111)
       const k = (r - 68) / 43;
-      if (k < 0.16) return 13.5 + (1 - k / 0.16) * 4.5;
+      if (k < 0.16) {
+        // Flared rim
+        return 13.5 + (1 - k / 0.16) * 4.5;
+      }
       if (k < 0.34) {
+        // Narrow neck
         const u = (k - 0.16) / 0.18;
         return 13.5 - Math.sin(u * Math.PI) * 2.2;
       }
+      // Rounded belly tapering to a flat base
       const u = (k - 0.34) / 0.66;
       return 13.5 + Math.sin(u * Math.PI * 0.85) * 14.5 - u * u * 3.0;
     }
 
-    function rainbowAlpha(t) {
-      if (t < SUN || t > GONE) return 0;
-      if (t < NOON) return (t - SUN) / (NOON - SUN);
-      if (t < DIM) return 1;
-      return Math.max(0, 1 - (t - DIM) / (GONE - DIM));
-    }
-
-    const startTime = performance.now();
-
     function render(now) {
-      const t = ((now - startTime) / 1000) % CYCLE;
-      const sunAlpha = rainbowAlpha(t);
+      const t = now / 1000;
+      const sunWave = 0.5 + 0.5 * Math.sin(t * 0.45);
 
       const mat = Array.from({ length: rows }, () => new Int8Array(cols).fill(-1));
       const rgb = Array.from({ length: rows }, () => Array.from({ length: cols }, () => [0, 0, 0]));
@@ -191,37 +176,9 @@
         rgb[ri][ci] = col;
       }
 
-      // 1. Rain streaks & ground splashes
-      let activeRain = 0;
-      for (const d of rainDrops) {
-        const age = t - d.start;
-        if (age < 0) continue;
-        const y = age * d.speed;
-        if (y < d.ground) {
-          activeRain++;
-          for (let k = 0; k < 5; k++) {
-            const fade = 1 - k / 5;
-            put(y - k * 2.0, d.x + SLANT * k * 0.35, STEM, [
-              Math.round(115 * fade), Math.round(155 * fade), Math.round(195 * fade),
-            ], -30);
-          }
-        } else if (y < d.ground + 7) {
-          const sp = (y - d.ground) / 7;
-          const spread = sp * 4.2;
-          const fade = 1 - sp;
-          const cCol = [Math.round(145 * fade), Math.round(185 * fade), Math.round(215 * fade)];
-          put(d.ground, d.x - spread, STEM, cCol, -30);
-          put(d.ground, d.x + spread, STEM, cCol, -30);
-          put(d.ground - spread * 0.45, d.x, STEM, cCol, -30);
-        }
-      }
-
-      // 2. Stems rising from the vase opening
+      // 1. Stems rising into the vase opening
       for (const f of flowers) {
-        const grow = clamp01((t - (f.delay - 0.85)) / 1.15);
-        if (grow <= 0) continue;
-        const steps = Math.floor(34 * grow);
-        for (let s = 0; s <= steps; s++) {
+        for (let s = 0; s <= 34; s++) {
           const k = s / 34;
           const sx = 74 + (f.x - 74) * k + Math.sin(k * 5 + f.x) * 0.9;
           const sy = 80 * (1 - k) + f.y * k;
@@ -229,73 +186,56 @@
         }
       }
 
-      // 3. Broad leaves fading/growing in
+      // 2. Broad leaves
       for (const lv of leaves) {
-        const grow = clamp01((t - lv.delay) / 0.9);
-        if (grow <= 0) continue;
         const ca = Math.cos(lv.rot), sa = Math.sin(lv.rot);
-        const rx = lv.rx * (0.35 + 0.65 * grow);
-        const ry = lv.ry * (0.35 + 0.65 * grow);
-        for (let r = Math.floor(lv.cy - rx - 2); r <= Math.ceil(lv.cy + rx + 2); r++) {
-          for (let c = Math.floor(lv.cx - rx - 2); c <= Math.ceil(lv.cx + rx + 2); c++) {
+        for (let r = Math.floor(lv.cy - lv.rx - 2); r <= Math.ceil(lv.cy + lv.rx + 2); r++) {
+          for (let c = Math.floor(lv.cx - lv.rx - 2); c <= Math.ceil(lv.cx + lv.rx + 2); c++) {
             const dx = c - lv.cx, dy = r - lv.cy;
-            const u = (dx * ca + dy * sa) / rx;
-            const v = (-dx * sa + dy * ca) / ry;
+            const u = (dx * ca + dy * sa) / lv.rx;
+            const v = (-dx * sa + dy * ca) / lv.ry;
             if (u * u + v * v <= 1) {
               const vein = 1 - Math.abs(v) * 0.35;
-              put(r, c, LEAF, shade([88, 156, 86], (0.82 + 0.35 * vein) * (0.4 + 0.6 * grow)), -4);
+              put(r, c, LEAF, shade([88, 156, 86], 0.82 + 0.35 * vein), -4);
             }
           }
         }
       }
 
-      // 4. Shaded ceramic vase building up from base to rim
-      const vaseBuild = clamp01((t - 0.55) / 1.8);
+      // 3. Shaded ceramic vase body + rim
       const vaseCx = 74;
-      if (vaseBuild > 0) {
-        const minRow = Math.round(111 - 43 * vaseBuild);
-        for (let r = minRow; r <= 111; r++) {
-          const halfW = vaseHalfWidth(r);
-          const isRim = r <= 72;
-          for (let c = Math.floor(vaseCx - halfW - 1); c <= Math.ceil(vaseCx + halfW + 1); c++) {
-            const nx = (c - vaseCx) / halfW;
-            if (Math.abs(nx) > 1) continue;
-            const cylinderLight = Math.sqrt(Math.max(0, 1 - nx * nx));
-            const highlight = Math.exp(-Math.pow((nx + 0.34) * 4.5, 2)) * 0.38;
-            const rimBoost = isRim ? 1.24 : 1.0;
-            const base = isRim ? [216, 214, 228] : [168, 174, 198];
-            const light = (0.35 + 0.82 * cylinderLight + highlight) * rimBoost;
-            put(r, c, VASE, shade(base, light), 12 + cylinderLight);
-          }
+      for (let r = 68; r <= 111; r++) {
+        const halfW = vaseHalfWidth(r);
+        const isRim = r <= 72;
+        for (let c = Math.floor(vaseCx - halfW - 1); c <= Math.ceil(vaseCx + halfW + 1); c++) {
+          const nx = (c - vaseCx) / halfW;
+          if (Math.abs(nx) > 1) continue;
+          const cylinderLight = Math.sqrt(Math.max(0, 1 - nx * nx));
+          const highlight = Math.exp(-Math.pow((nx + 0.34) * 4.5, 2)) * 0.38;
+          const rimBoost = isRim ? 1.24 : 1.0;
+          const base = isRim ? [216, 214, 228] : [168, 174, 198];
+          const light = (0.35 + 0.82 * cylinderLight + highlight) * rimBoost;
+          put(r, c, VASE, shade(base, light), 12 + cylinderLight);
         }
       }
 
-      // 5. Soft ribbon tied around the vase neck
-      const bowBuild = clamp01((t - 1.9) / 0.8);
-      if (bowBuild > 0) {
-        for (let r = 74; r <= 80; r++) {
-          const halfW = (vaseHalfWidth(r) + 0.6) * bowBuild;
-          for (let c = Math.floor(vaseCx - halfW); c <= Math.ceil(vaseCx + halfW); c++) {
-            const nx = (c - vaseCx) / Math.max(0.1, halfW);
-            if (Math.abs(nx) > 1) continue;
-            const light = 0.75 + 0.35 * Math.sqrt(1 - nx * nx);
-            put(r, c, BOW, shade([234, 154, 184], light), 18);
-          }
+      // 4. Soft ribbon tied around the vase neck
+      for (let r = 74; r <= 80; r++) {
+        const halfW = vaseHalfWidth(r) + 0.6;
+        for (let c = Math.floor(vaseCx - halfW); c <= Math.ceil(vaseCx + halfW); c++) {
+          const nx = (c - vaseCx) / halfW;
+          if (Math.abs(nx) > 1) continue;
+          const light = 0.75 + 0.35 * Math.sqrt(1 - nx * nx);
+          put(r, c, BOW, shade([234, 154, 184], light), 18);
         }
       }
 
-      // 6. Flowers opening one by one
-      let bloomed = 0;
-      const sunBoost = sunAlpha * 0.14;
+      // 5. Distinct flower shapes (tulip cup, ruffled peony, spiral rose, daisy)
       for (const f of flowers) {
-        const open = clamp01((t - f.delay) / 1.05);
-        if (open <= 0) continue;
-        if (open >= 0.99) bloomed++;
-
-        const sway = Math.sin(t * 1.4 + f.x * 0.15) * 0.55 * open;
+        const sway = Math.sin(t * 1.4 + f.x * 0.15) * 0.55;
         const cx = f.x + sway;
         const cy = f.y;
-        const R = f.r * (0.25 + 0.75 * open);
+        const R = f.r;
         const ca = Math.cos(f.rot), sa = Math.sin(f.rot);
 
         for (let r = Math.floor(cy - R - 3); r <= Math.ceil(cy + R + 3); r++) {
@@ -311,7 +251,7 @@
               const d = u * u + Math.pow(v + crown * 0.45, 2);
               if (d <= 1.04 + crown * 0.25) {
                 const fold = 0.85 + 0.28 * Math.cos(u * Math.PI * 2.4);
-                const light = (1.12 - u * 0.28 - v * 0.26) * fold + sunBoost;
+                const light = (1.12 - u * 0.28 - v * 0.26) * fold;
                 put(r, c, TULIP, shade(f.col, light), f.z + (1 - d));
               }
             } else if (f.kind === DAISY) {
@@ -319,9 +259,9 @@
               const wave = 0.72 + 0.34 * Math.cos(ang * petalsCount + f.rot);
               if (dist <= R * wave) {
                 if (dist < R * 0.30) {
-                  put(r, c, DAISY, shade([250, 212, 86], 1 + sunBoost), f.z + 1.2);
+                  put(r, c, DAISY, [250, 212, 86], f.z + 1.2);
                 } else {
-                  const rim = 0.95 + 0.26 * Math.cos(ang * petalsCount + f.rot) + sunBoost;
+                  const rim = 0.95 + 0.26 * Math.cos(ang * petalsCount + f.rot);
                   put(r, c, DAISY, shade(f.col, rim), f.z + 0.6);
                 }
               }
@@ -329,13 +269,13 @@
               const ruffles = 0.78 + 0.26 * Math.cos(ang * 7 + dist * 0.45);
               if (dist <= R * ruffles) {
                 const ring = Math.sin(dist * 1.15) * 0.18;
-                const light = 1.05 - (dx / R) * 0.22 - (dy / R) * 0.22 + ring + sunBoost;
+                const light = 1.05 - (dx / R) * 0.22 - (dy / R) * 0.22 + ring;
                 put(r, c, PEONY, shade(f.col, light), f.z + 0.8);
               }
             } else {
               const swirl = Math.sin(ang * 5 + dist * 0.75) * 0.22;
               if (dist <= R * (0.86 + 0.16 * Math.cos(ang * 5))) {
-                const core = (dist < R * 0.25 ? 0.68 : 1.04 + swirl) + sunBoost;
+                const core = dist < R * 0.25 ? 0.68 : 1.04 + swirl;
                 put(r, c, ROSE, shade(f.col, core), f.z + 0.9);
               }
             }
@@ -347,27 +287,25 @@
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Faint rainbow arc fading in during the sun phase
-      if (sunAlpha > 0.01) {
-        const bands = [
-          [240, 100, 120], [248, 175, 100], [244, 232, 115],
-          [120, 220, 155], [115, 185, 245], [185, 135, 235],
-        ];
-        ctx.save();
-        ctx.font = `bold ${Math.floor(cellH * 0.9)}px monospace`;
-        bands.forEach((col, i) => {
-          const radius = 64 + i * 2.4;
-          ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${(sunAlpha * 0.22).toFixed(3)})`;
-          for (let a = Math.PI * 1.08; a <= Math.PI * 1.92; a += 0.03) {
-            const x = cols * 0.52 + Math.cos(a) * radius * 1.15;
-            const y = rows * 0.74 + Math.sin(a) * radius * 0.74;
-            if (x >= 0 && x < cols && y >= 0 && y < rows) {
-              ctx.fillText("·", x * cellW, y * cellH);
-            }
+      // Subtle rainbow arc behind vase
+      const bands = [
+        [240, 100, 120], [248, 175, 100], [244, 232, 115],
+        [120, 220, 155], [115, 185, 245], [185, 135, 235],
+      ];
+      ctx.save();
+      ctx.font = `bold ${Math.floor(cellH * 0.9)}px monospace`;
+      bands.forEach((col, i) => {
+        const radius = 64 + i * 2.4;
+        ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${(0.08 + sunWave * 0.14).toFixed(3)})`;
+        for (let a = Math.PI * 1.08; a <= Math.PI * 1.92; a += 0.03) {
+          const x = cols * 0.52 + Math.cos(a) * radius * 1.15;
+          const y = rows * 0.74 + Math.sin(a) * radius * 0.74;
+          if (x >= 0 && x < cols && y >= 0 && y < rows) {
+            ctx.fillText("·", x * cellW, y * cellH);
           }
-        });
-        ctx.restore();
-      }
+        }
+      });
+      ctx.restore();
 
       // Render word cells
       ctx.font = `bold ${Math.floor(cellH * 0.94)}px monospace`;
@@ -384,25 +322,34 @@
         }
       }
 
-      // Drifting petals once flowers start appearing
-      let activePetals = 0;
-      if (t > 1.8) {
-        ctx.font = `bold ${Math.floor(cellH * 0.92)}px monospace`;
-        for (const p of petals) {
-          p.x += p.vx;
-          p.y += p.vy;
-          if (p.y > rows) { p.y = -2; p.x = 16 + rand() * (cols - 32); }
-          ctx.fillStyle = `rgb(${p.col[0]},${p.col[1]},${p.col[2]})`;
-          ctx.fillText("rose"[Math.floor(p.y) % 4], p.x * cellW, p.y * cellH);
-          letters++;
-          activePetals++;
+      // Soft rain streaks around edges
+      ctx.font = `${Math.floor(cellH * 0.85)}px monospace`;
+      for (const d of rainDrops) {
+        d.y += d.speed;
+        d.x += SLANT * d.speed * 0.35;
+        if (d.y > rows) { d.y = -3; d.x = 14 + rand() * (cols - 28); }
+        if (d.x > 34 && d.x < 112 && d.y > 14 && d.y < 112) continue;
+        for (let k = 0; k < d.len; k++) {
+          const alpha = 0.35 * (1 - k / d.len);
+          ctx.fillStyle = `rgba(140,180,220,${alpha.toFixed(2)})`;
+          ctx.fillText("|", (d.x - k * SLANT * 0.4) * cellW, (d.y - k * 1.4) * cellH);
         }
       }
 
-      const phase = t < DONE ? "raining" : (sunAlpha > 0.15 ? "sun" : "in bloom");
-      document.getElementById("phase").textContent = phase;
-      document.getElementById("flowers").textContent = `${bloomed}/${N}`;
-      document.getElementById("falling").textContent = String(activeRain + activePetals);
+      // Drifting petals
+      ctx.font = `bold ${Math.floor(cellH * 0.92)}px monospace`;
+      for (const p of petals) {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.y > rows) { p.y = -2; p.x = 16 + rand() * (cols - 32); }
+        ctx.fillStyle = `rgb(${p.col[0]},${p.col[1]},${p.col[2]})`;
+        ctx.fillText("rose"[Math.floor(p.y) % 4], p.x * cellW, p.y * cellH);
+        letters++;
+      }
+
+      document.getElementById("phase").textContent = sunWave > 0.65 ? "sun" : "in bloom";
+      document.getElementById("flowers").textContent = `${N}/${N}`;
+      document.getElementById("falling").textContent = String(rainDrops.length + petals.length);
       document.getElementById("letters").textContent = `letters ${letters.toLocaleString()}`;
 
       requestAnimationFrame(render);
