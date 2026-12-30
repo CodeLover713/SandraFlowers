@@ -47,7 +47,7 @@
       <span>petals 146</span>
       <span>falling <span id="falling">0</span></span>
       <span class="muted" id="letters">letters 0</span>
-      <span class="status">running · 30 fps</span>
+      <span class="status">looping · 30 fps</span>
     </div>
   </div>
 
@@ -59,9 +59,9 @@
     const N = 24;
     const SLANT = -0.27;
 
-    // Timeline (seconds) inside a clean loop
-    const DONE = 3.4;
-    const SUN = 6.8, NOON = 8.4, DIM = 10.2, GONE = 12.2, CYCLE = 15.5;
+    // Automatic loop timeline (seconds)
+    const DONE = 5.0;
+    const SUN = 6.2, NOON = 7.6, DIM = 9.4, FADE_OUT = 11.4, CYCLE = 13.0;
 
     let seed = 17;
     const rand = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
@@ -110,14 +110,14 @@
       { x: 77, y: 14, r: 6.8,  kind: DAISY, col: palette[4], rot:  0.10, z: 0 },
     ].map((f, i) => ({
       ...f,
-      delay: 0.95 + (i / N) * 2.25,
+      delay: 1.15 + (i / N) * 3.1,
     }));
 
     const leaves = [
-      { cx: 36, cy: 61, rx: 10.5, ry: 3.8, rot: -0.50, delay: 1.5 },
-      { cx: 100, cy: 62, rx: 10.5, ry: 3.8, rot:  0.50, delay: 1.8 },
-      { cx: 45, cy: 67, rx: 8.8,  ry: 3.2, rot: -0.30, delay: 2.1 },
-      { cx: 91, cy: 68, rx: 8.8,  ry: 3.2, rot:  0.30, delay: 2.4 },
+      { cx: 36, cy: 61, rx: 10.5, ry: 3.8, rot: -0.50, delay: 1.7 },
+      { cx: 100, cy: 62, rx: 10.5, ry: 3.8, rot:  0.50, delay: 2.1 },
+      { cx: 45, cy: 67, rx: 8.8,  ry: 3.2, rot: -0.30, delay: 2.5 },
+      { cx: 91, cy: 68, rx: 8.8,  ry: 3.2, rot:  0.30, delay: 2.9 },
     ];
 
     const DROPS = 140;
@@ -166,10 +166,15 @@
     }
 
     function rainbowAlpha(t) {
-      if (t < SUN || t > GONE) return 0;
+      if (t < SUN || t > FADE_OUT) return 0;
       if (t < NOON) return (t - SUN) / (NOON - SUN);
       if (t < DIM) return 1;
-      return Math.max(0, 1 - (t - DIM) / (GONE - DIM));
+      return Math.max(0, 1 - (t - DIM) / (FADE_OUT - DIM));
+    }
+
+    function loopFade(t) {
+      if (t < FADE_OUT) return 1;
+      return Math.max(0, 1 - (t - FADE_OUT) / (CYCLE - FADE_OUT));
     }
 
     const startTime = performance.now();
@@ -177,6 +182,7 @@
     function render(now) {
       const t = ((now - startTime) / 1000) % CYCLE;
       const sunAlpha = rainbowAlpha(t);
+      const fade = loopFade(t);
 
       const mat = Array.from({ length: rows }, () => new Int8Array(cols).fill(-1));
       const rgb = Array.from({ length: rows }, () => Array.from({ length: cols }, () => [0, 0, 0]));
@@ -200,16 +206,16 @@
         if (y < d.ground) {
           activeRain++;
           for (let k = 0; k < 5; k++) {
-            const fade = 1 - k / 5;
+            const f = 1 - k / 5;
             put(y - k * 2.0, d.x + SLANT * k * 0.35, STEM, [
-              Math.round(115 * fade), Math.round(155 * fade), Math.round(195 * fade),
+              Math.round(115 * f), Math.round(155 * f), Math.round(195 * f),
             ], -30);
           }
         } else if (y < d.ground + 7) {
           const sp = (y - d.ground) / 7;
           const spread = sp * 4.2;
-          const fade = 1 - sp;
-          const cCol = [Math.round(145 * fade), Math.round(185 * fade), Math.round(215 * fade)];
+          const f = 1 - sp;
+          const cCol = [Math.round(145 * f), Math.round(185 * f), Math.round(215 * f)];
           put(d.ground, d.x - spread, STEM, cCol, -30);
           put(d.ground, d.x + spread, STEM, cCol, -30);
           put(d.ground - spread * 0.45, d.x, STEM, cCol, -30);
@@ -218,7 +224,7 @@
 
       // 2. Stems rising from the vase opening
       for (const f of flowers) {
-        const grow = clamp01((t - (f.delay - 0.85)) / 1.15);
+        const grow = clamp01((t - (f.delay - 0.9)) / 1.25);
         if (grow <= 0) continue;
         const steps = Math.floor(34 * grow);
         for (let s = 0; s <= steps; s++) {
@@ -229,9 +235,9 @@
         }
       }
 
-      // 3. Broad leaves fading/growing in
+      // 3. Broad leaves
       for (const lv of leaves) {
-        const grow = clamp01((t - lv.delay) / 0.9);
+        const grow = clamp01((t - lv.delay) / 0.95);
         if (grow <= 0) continue;
         const ca = Math.cos(lv.rot), sa = Math.sin(lv.rot);
         const rx = lv.rx * (0.35 + 0.65 * grow);
@@ -250,7 +256,7 @@
       }
 
       // 4. Shaded ceramic vase building up from base to rim
-      const vaseBuild = clamp01((t - 0.55) / 1.8);
+      const vaseBuild = clamp01((t - 0.55) / 1.9);
       const vaseCx = 74;
       if (vaseBuild > 0) {
         const minRow = Math.round(111 - 43 * vaseBuild);
@@ -271,7 +277,7 @@
       }
 
       // 5. Soft ribbon tied around the vase neck
-      const bowBuild = clamp01((t - 1.9) / 0.8);
+      const bowBuild = clamp01((t - 2.1) / 0.9);
       if (bowBuild > 0) {
         for (let r = 74; r <= 80; r++) {
           const halfW = (vaseHalfWidth(r) + 0.6) * bowBuild;
@@ -288,7 +294,7 @@
       let bloomed = 0;
       const sunBoost = sunAlpha * 0.14;
       for (const f of flowers) {
-        const open = clamp01((t - f.delay) / 1.05);
+        const open = clamp01((t - f.delay) / 1.15);
         if (open <= 0) continue;
         if (open >= 0.99) bloomed++;
 
@@ -348,67 +354,4 @@
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       // Faint rainbow arc fading in during the sun phase
-      if (sunAlpha > 0.01) {
-        const bands = [
-          [240, 100, 120], [248, 175, 100], [244, 232, 115],
-          [120, 220, 155], [115, 185, 245], [185, 135, 235],
-        ];
-        ctx.save();
-        ctx.font = `bold ${Math.floor(cellH * 0.9)}px monospace`;
-        bands.forEach((col, i) => {
-          const radius = 64 + i * 2.4;
-          ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${(sunAlpha * 0.22).toFixed(3)})`;
-          for (let a = Math.PI * 1.08; a <= Math.PI * 1.92; a += 0.03) {
-            const x = cols * 0.52 + Math.cos(a) * radius * 1.15;
-            const y = rows * 0.74 + Math.sin(a) * radius * 0.74;
-            if (x >= 0 && x < cols && y >= 0 && y < rows) {
-              ctx.fillText("·", x * cellW, y * cellH);
-            }
-          }
-        });
-        ctx.restore();
-      }
-
-      // Render word cells
-      ctx.font = `bold ${Math.floor(cellH * 0.94)}px monospace`;
-      let letters = 0;
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const m = mat[r][c];
-          if (m < 0) continue;
-          const w = WORDS[m];
-          const [cr, cg, cb] = rgb[r][c];
-          ctx.fillStyle = `rgb(${cr},${cg},${cb})`;
-          ctx.fillText(w[(r + c) % w.length], c * cellW, r * cellH);
-          letters++;
-        }
-      }
-
-      // Drifting petals once flowers start appearing
-      let activePetals = 0;
-      if (t > 1.8) {
-        ctx.font = `bold ${Math.floor(cellH * 0.92)}px monospace`;
-        for (const p of petals) {
-          p.x += p.vx;
-          p.y += p.vy;
-          if (p.y > rows) { p.y = -2; p.x = 16 + rand() * (cols - 32); }
-          ctx.fillStyle = `rgb(${p.col[0]},${p.col[1]},${p.col[2]})`;
-          ctx.fillText("rose"[Math.floor(p.y) % 4], p.x * cellW, p.y * cellH);
-          letters++;
-          activePetals++;
-        }
-      }
-
-      const phase = t < DONE ? "raining" : (sunAlpha > 0.15 ? "sun" : "in bloom");
-      document.getElementById("phase").textContent = phase;
-      document.getElementById("flowers").textContent = `${bloomed}/${N}`;
-      document.getElementById("falling").textContent = String(activeRain + activePetals);
-      document.getElementById("letters").textContent = `letters ${letters.toLocaleString()}`;
-
-      requestAnimationFrame(render);
-    }
-
-    requestAnimationFrame(render);
-  </script>
-</body>
-</html>
+      if (
